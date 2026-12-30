@@ -37,9 +37,17 @@ def extract_text(content) -> str:
         return "".join(block.get("text", "") for block in content if isinstance(block, dict) and block.get("type") == "text")
     return str(content)
 
-tab1, tab2 = st.tabs(["📊 Portfolio Analytics", "🤖 Quant SQL + ML Chat"])
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
-with tab1:
+view = st.segmented_control(
+    "Navigation",
+    ["📊 Portfolio Analytics", "🤖 Agent Chat"],
+    default="📊 Portfolio Analytics",
+    label_visibility="collapsed",
+)
+
+if view == "📊 Portfolio Analytics":
     if total_weight != 100:
         st.error(f"Portfolio weights currently add up to **{total_weight}%**. Please adjust the sliders in the sidebar to equal **100%**.")
     else:
@@ -49,24 +57,18 @@ with tab1:
         st.plotly_chart(fig_growth, use_container_width=True)
         st.plotly_chart(fig_corr, use_container_width=True)
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-prompt = None
-with tab2:
+else:
+    prompt = None
     if not st.session_state.messages:
         st.markdown("#### 👋 Ask anything about your 10-year ETF dataset or 5-day ML forecasts")
         prompt = st.chat_input("Ask about 10Y returns, correlations, or 5-day ML outlook...")
     else:
         for m in st.session_state.messages:
             st.chat_message(m["role"]).markdown(m["content"])
+        prompt = st.chat_input("Ask a follow-up question...")
 
-if st.session_state.messages:
-    prompt = st.chat_input("Ask a follow-up question...")
-
-if prompt:
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with tab2:
+    if prompt:
+        st.session_state.messages.append({"role": "user", "content": prompt})
         st.chat_message("user").markdown(prompt)
         with st.chat_message("assistant"):
             with st.spinner("Analyzing portfolio data..."):
@@ -74,5 +76,5 @@ if prompt:
                 res = agent.invoke({"messages": [HumanMessage(content=prompt)]})
                 reply = extract_text(res["messages"][-1].content)
             st.markdown(reply)
-    st.session_state.messages.append({"role": "assistant", "content": reply})
-    st.rerun()
+        st.session_state.messages.append({"role": "assistant", "content": reply})
+        st.rerun()

@@ -1,0 +1,10 @@
+streamlit
+yfinance
+pandas
+numpy
+scikit-learn
+plotly
+langchain
+langchain-core
+langchain-google-genai
+langgraph
